@@ -9,9 +9,6 @@ use core::{
     ptr::NonNull,
 };
 
-#[cfg(feature = "rust-allocator")]
-use alloc::alloc::GlobalAlloc;
-
 #[allow(non_camel_case_types)]
 type size_t = usize;
 
@@ -89,7 +86,7 @@ unsafe extern "C" fn zalloc_rust(_opaque: *mut c_void, count: c_uint, size: c_ui
     // internally, we want to align allocations to 64 bytes (in part for SIMD reasons)
     let layout = Layout::from_size_align(size, ALIGN.into()).unwrap();
 
-    let ptr = std::alloc::System.alloc(layout);
+    let ptr = std::alloc::alloc(layout);
 
     ptr as *mut c_void
 }
@@ -108,14 +105,14 @@ unsafe extern "C" fn zalloc_rust_calloc(
     // internally, we want to align allocations to 64 bytes (in part for SIMD reasons)
     let layout = Layout::from_size_align(size, ALIGN.into()).unwrap();
 
-    let ptr = std::alloc::System.alloc_zeroed(layout);
+    let ptr = std::alloc::alloc_zeroed(layout);
 
     ptr as *mut c_void
 }
 
 /// # Safety
 ///
-/// - `ptr` must be allocated with the rust `alloc::System` allocator
+/// - `ptr` must be allocated with the rust global allocator
 /// - `opaque` is a `&usize` that represents the size of the allocation
 #[cfg(feature = "rust-allocator")]
 unsafe extern "C" fn zfree_rust(opaque: *mut c_void, ptr: *mut c_void) {
@@ -134,7 +131,7 @@ unsafe extern "C" fn zfree_rust(opaque: *mut c_void, ptr: *mut c_void) {
     let layout = Layout::from_size_align(size, ALIGN.into());
     let layout = layout.unwrap();
 
-    std::alloc::System.dealloc(ptr.cast(), layout);
+    std::alloc::dealloc(ptr.cast(), layout);
 }
 
 #[cfg(test)]
